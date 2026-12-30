@@ -66,19 +66,21 @@ def duration(path):
                  "format=duration", "-of", "csv=p=0", path]))
 
 
-def pexels(query, used_ids, out):
-    r = http("GET", "https://api.pexels.com/videos/search",
-             headers={"Authorization": os.environ["PEXELS_API_KEY"]},
-             params={"query": query, "orientation": "portrait", "per_page": 15}).json()
-    vids = [v for v in r["videos"] if v["id"] not in used_ids]
+def pixabay(query, used_ids, out):
+    r = http("GET", "https://pixabay.com/api/videos/",
+             params={"key": os.environ["PIXABAY_API_KEY"], "q": query[:100],
+                     "safesearch": "true", "per_page": 20}).json()
+    vids = [v for v in r["hits"] if v["id"] not in used_ids]
     if not vids:
-        return pexels("science", used_ids, out)
+        if query == "science":
+            sys.exit("Pixabay no devolvió videos")
+        return pixabay("science", used_ids, out)
     v = random.choice(vids[:8])
     used_ids.add(v["id"])
-    files = [f for f in v["video_files"] if f["file_type"] == "video/mp4" and f.get("width")]
-    best = min(files, key=lambda f: abs(f["width"] - 1080))
+    files = [f for f in v["videos"].values() if f.get("url")]
+    best = min(files, key=lambda f: abs(f["height"] - 1920))
     with open(out, "wb") as fh:
-        fh.write(http("GET", best["link"]).content)
+        fh.write(http("GET", best["url"]).content)
 
 
 def stamp(t):
@@ -141,7 +143,7 @@ def publish(guion):
             offset += len(chunk)
     media = http("POST", f"{SC}/media/uploads/{s['upload_id']}/complete", headers=auth).json()
     media = media.get("data", media)
-    desc = guion["descripcion"] + "\n\n" + " ".join(guion["hashtags"]) + "\n\nVoz sintética. Videos: Pexels."
+    desc = guion["descripcion"] + "\n\n" + " ".join(guion["hashtags"]) + "\n\nVoz sintética. Videos: Pixabay."
     post = http("POST", f"{SC}/posts", headers=auth, json={
         "content": f"{guion['titulo']}\n{desc}", "account_ids": [ACCOUNT_ID],
         "media_ids": [media["id"]], "publish_now": True,
@@ -185,7 +187,7 @@ def main():
     lengths = [total * c / sum(counts) for c in counts]
     ids, clips = set(), []
     for i, e in enumerate(guion["escenas"]):
-        pexels(e["busqueda"], ids, f"clip{i}.mp4")
+        pixabay(e["busqueda"], ids, f"clip{i}.mp4")
         clips.append(f"clip{i}.mp4")
     subtitles(words, "subs.ass")
     render(clips, lengths, "voz.mp3", total)

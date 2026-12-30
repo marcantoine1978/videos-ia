@@ -20,7 +20,7 @@ jobs:
       - run: python bot.py
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
           SCHEDULE_TOKEN: ${{ secrets.SCHEDULE_TOKEN }}
           PRIVACY: ${{ vars.PRIVACY }}
           VOICE: ${{ vars.VOICE }}

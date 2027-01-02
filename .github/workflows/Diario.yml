@@ -1,0 +1,36 @@
+name: video-diario
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 16 * * *"   # hora UTC
+permissions:
+  contents: write
+concurrency: video-diario
+jobs:
+  video:
+    if: github.event_name == 'workflow_dispatch' || vars.AUTO == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core
+      - run: pip install -r requirements.txt
+      - run: python bot.py
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          SCHEDULE_TOKEN: ${{ secrets.SCHEDULE_TOKEN }}
+          PRIVACY: ${{ vars.PRIVACY }}
+          VOICE: ${{ vars.VOICE }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+      - name: Guardar historial
+        if: always()
+        run: |
+          [ -f history.json ] || exit 0
+          git config user.name bot
+          git config user.email bot@users.noreply.github.com
+          git add history.json
+          git diff --cached --quiet || (git commit -m "historial" && git push)
